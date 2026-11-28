@@ -26,11 +26,28 @@ const setBridgeColorHexLivingRoomTopic = "smarthome/lamp_living_room_1/color_hex
 const client = mqtt.connect(`mqtt://${process.env.MQTT_HOST}:${process.env.MQTT_PORT}`);
 let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
-const turnAllTheLightsOn = () => {
+// Both the smart wake-up window (smart_period) and the alarm sound delay
+// (alarm_alert_start) are assumed to give us this much time before the alarm sound.
+const wakeUpLeadSeconds = 10 * 60;
+let sunriseStartedAt: number | null = null;
+
+const startSunrise = (source: string) => {
+    // If a sunrise is already running (e.g. smart_period fired and the alarm rang
+    // inside the smart window), don't restart the transition.
+    if (sunriseStartedAt && Date.now() - sunriseStartedAt < wakeUpLeadSeconds * 1000) {
+        logger.info({ source }, "Sunrise already running, skipping");
+        return;
+    }
+    sunriseStartedAt = Date.now();
+    logger.info({ source, transition: wakeUpLeadSeconds }, "Starting sunrise");
+    turnAllTheLightsOn(wakeUpLeadSeconds);
+};
+
+const turnAllTheLightsOn = (transition: number) => {
     const stateOn = {
         state: "ON",
         brightness: 150,
-        transition: 90
+        transition
     };
     client.publish(setBedroomLampTopic, JSON.stringify(stateOn));
 };
@@ -87,12 +104,18 @@ client.on("message", (topic, payload) => {
     } 
     else if (topic === sleepAsAndroidTopic) {
         const event = JSON.parse(payload.toString()) as SleepAsAndroidEvent;
+        // Not yet
+        // if(event.event == "smart_period") {
+        //     startSunrise(event.event);
+        // }
+
         if(event.event == "alarm_alert_start") {
-            turnAllTheLightsOn();
+            startSunrise(event.event);
         }
 
         if(event.event == "alarm_alert_dismiss") {
             resetTimeout();
+            sunriseStartedAt = null;
 
             // Time to wake up otherwise turn the lights off
             timeoutId = setTimeout(turnAllTheLightsOff, 15 * 60 * 1000);

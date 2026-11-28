@@ -30,7 +30,7 @@ export type ActionHueState = {
 }
 
 export type SimpleEvent = {
-    event: SoundEvent | SnoringEvent | ApneaEvent | AwakeEvent | SleepEvent | LullabyEvent | SleepTrackingEvent
+    event: SoundEvent | SnoringEvent | ApneaEvent | AwakeEvent | SleepEvent | LullabyEvent | SleepTrackingEvent | SmartperiodEvent | RemEvent
 };
 
 export type SleepTrackingEvent = "sleep_tracking_started" | "sleep_tracking_stopped" | "sleep_tracking_paused" | "sleep_tracking_resumed";
